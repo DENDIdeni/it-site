@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Отзывы о сотрудниках и работодателях</title>
+<!-- Подключим шрифты и стили для более крутого дизайна -->
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&display=swap" rel="stylesheet" />
+<style>
+  * {
+    box-sizing: border-box;
+  }
+  body {
+    margin: 0;
+    padding: 0;
+    font-family: 'Roboto', sans-serif;
+    background: linear-gradient(135deg, #74ebd5 0%, #ACB6E5 100%);
+    color: #333;
+    line-height: 1.6;
+  }
+  h1 {
+    text-align: center;
+    margin: 30px 20px 10px;
+    font-size: 2.8em;
+    color: #fff;
+    text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+  }
+  /* Форма */
+  .review-form {
+    max-width: 700px;
+    margin: -20px auto 40px;
+    padding: 30px;
+    background: rgba(255, 255, 255, 0.9);
+    box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+    border-radius: 15px;
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+  }
+  .review-form:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 12px 25px rgba(0,0,0,0.3);
+  }
+  .review-form h2 {
+    margin-top: 0;
+    text-align: center;
+    color: #333;
+  }
+  label {
+    display: block;
+    margin-top: 15px;
+    font-weight: 600;
+  }
+  input[type="text"], textarea {
+    width: 100%;
+    padding: 12px 15px;
+    margin-top: 8px;
+    border: none;
+    border-radius: 10px;
+    background: #f0f0f0;
+    font-size: 1em;
+    transition: box-shadow 0.2s ease;
+  }
+  input[type="text"]:focus, textarea:focus {
+    outline: none;
+    box-shadow: 0 0 8px rgba(0,0,0,0.2);
+  }
+  .vote-buttons {
+    display: flex;
+    justify-content: space-around;
+    margin-top: 20px;
+  }
+  .vote-buttons button {
+    padding: 12px 30px;
+    font-size: 1.2em;
+    border: none;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #74ebd5, #ACB6E5);
+    color: #fff;
+    cursor: pointer;
+    transition: transform 0.2s, box-shadow 0.2s;
+  }
+  .vote-buttons button:hover {
+    transform: scale(1.05);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+  }
+
+  /* Отзывы */
+  .reviews {
+    max-width: 900px;
+    margin: 0 auto 60px;
+  }
+  .review {
+    background: #fff;
+    margin-bottom: 20px;
+    padding: 20px;
+    border-radius: 15px;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.1);
+    opacity: 0;
+    transform: translateY(20px);
+    animation: fadeInUp 0.5s forwards;
+  }
+
+  @keyframes fadeInUp {
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  .review h3 {
+    margin-top: 0;
+    color: #333;
+    font-size: 1.4em;
+  }
+  .recommendation {
+    margin-top: 10px;
+    font-weight: 600;
+  }
+  .scale {
+    display: flex;
+    justify-content: space-around;
+    margin-top: 15px;
+    font-size: 1.1em;
+  }
+  /* Цвета для вверх/вниз голосов */
+  .yes {
+    color: #2ecc71;
+    font-weight: bold;
+  }
+  .no {
+    color: #e74c3c;
+    font-weight: bold;
+  }
+  /* Заголовки отзывов */
+  #feedbackCount {
+    text-align: center;
+    margin-top: 10px;
+    font-size: 1.2em;
+    color: #fff;
+    text-shadow: 1px 1px 3px rgba(0,0,0,0.3);
+  }
+</style>
+</head>
+<body>
+
+<h1>Отзывы о сотрудниках и работодателях</h1>
+
+<!-- Форма -->
+<div class="review-form">
+  <h2>Оставить отзыв</h2>
+  <label>Имя:</label>
+  <input type="text" id="name" placeholder="Ваше имя" />
+
+  <label>Человек/Компания:</label>
+  <input type="text" id="entity" placeholder="Имя сотрудника или компании" />
+
+  <label>Отзыв:</label>
+  <textarea id="comment" rows="4" placeholder="Ваш отзыв..."></textarea>
+
+  <div class="vote-buttons">
+    <button onclick="addReview(true)">Рекомендуют 👍</button>
+    <button onclick="addReview(false)">Не рекомендуют 👎</button>
+  </div>
+</div>
+
+<!-- Отзывы -->
+<div class="reviews" id="reviewsContainer"></div>
+
+<!-- Общее число голосов -->
+<div id="feedbackCount"></div>
+
+<script>
+  let reviews = [];
+
+  // Загрузить отзывы из localStorage при запуске
+  window.onload = () => {
+    const stored = localStorage.getItem('reviews');
+    if (stored) {
+      reviews = JSON.parse(stored);
+    }
+    displayReviews();
+    updateFeedbackCount();
+  };
+
+  function saveReviews() {
+    localStorage.setItem('reviews', JSON.stringify(reviews));
+  }
+
+  function addReview(recommend) {
+    const name = document.getElementById('name').value.trim();
+    const entity = document.getElementById('entity').value.trim();
+    const comment = document.getElementById('comment').value.trim();
+
+    if (!name || !entity || !comment) {
+      alert('Пожалуйста, заполните все поля!');
+      return;
+    }
+
+    const review = {
+      name,
+      entity,
+      comment,
+      recommend
+    };
+
+    reviews.push(review);
+    saveReviews();
+    displayReviews();
+    updateFeedbackCount();
+
+    // Очистить форму
+    document.getElementById('name').value = '';
+    document.getElementById('entity').value = '';
+    document.getElementById('comment').value = '';
+  }
+
+  function displayReviews() {
+    const container = document.getElementById('reviewsContainer');
+    container.innerHTML = '';
+
+    reviews.forEach((rev, index) => {
+      const reviewDiv = document.createElement('div');
+      reviewDiv.className = 'review';
+
+      const yesCount = countRecommendation(true);
+      const noCount = countRecommendation(false);
+
+      reviewDiv.innerHTML = `
+        <h3>${rev.entity} - ${rev.name}</h3>
+        <p>${rev.comment}</p>
+        <div class="recommendation">
+          <strong>Рекомендуете:</strong> ${rev.recommend ? 'Да' : 'Нет'}
+        </div>
+        <div class="scale">
+          <span class="yes"> ${yesCount}</span>
+          <span class="no"> ${noCount}</span>
+        </div>
+      `;
+      container.appendChild(reviewDiv);
+    });
+  }
+
+  function countRecommendation(rec) {
+    return reviews.filter(r => r.recommend === rec).length;
+  }
+
+  function updateFeedbackCount() {
+    const yesCount = countRecommendation(true);
+    const noCount = countRecommendation(false);
+    const total = reviews.length;
+    document.getElementById('feedbackCount').innerHTML =
+      `Общая рекомендация: <span class="yes">👍 ${yesCount}</span> / <span class="no">👎 ${noCount}</span> (${total} отзывов)`;
+  }
+</script>
+<footer style="text-align: center; padding: 20px; background: rgba(255,255,255,0.3); border-radius: 10px; margin-top: 50px;">
+  <p style="margin: 0; font-size: 1.2em; color: #fff;">Контакты: <a href="mailto:2482111@bk.ru" style="color:#fff; text-decoration:underline;">2482111@bk.ru</a></p>
+</footer>
+</body>
+</html>
